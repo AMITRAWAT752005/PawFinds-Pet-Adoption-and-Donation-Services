@@ -26,6 +26,6 @@ The API will start running at http://localhost:5000.
 Install dependencies:npm install
 Configure API URL:Update the environment configuration (e.g., .env file or package.json proxy) to point to your backend API:VITE_API_URL=http://localhost:5000/api
 Run the client:npm run dev
-
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 The application will open in your browser, typically at http://localhost:5173.🚧 Challenges FacedThe primary challenges encountered during this phase were:MERN Stack Integration: Ensuring seamless communication between the React frontend, Node.js/Express backend, and MongoDB (including correct CORS, API routing, and environment variable configuration).User Authentication: Successfully implementing the user login and registration flows for protected routes.Database Modeling: Designing flexible and scalable Mongoose schemas for users, pets, and complex adoption request relationships.

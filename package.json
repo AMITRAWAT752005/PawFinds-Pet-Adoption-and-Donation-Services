@@ -1,0 +1,11 @@
+{
+  "name": "pawfinds-final-project",
+  "private": true,
+  "scripts": {
+    "start": "concurrently \"npm run start:server\" \"npm --prefix Client start\"",
+    "start:server": "/opt/homebrew/opt/node@20/bin/node server/server.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

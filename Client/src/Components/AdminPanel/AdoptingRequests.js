@@ -1,17 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import FormCard from './FormCard';
+import { useAuthContext } from '../../hooks/UseAuthContext';
 
 const AdoptingRequests = () => {
   const [forms, setForms] = useState([]);
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [petDetailsPopup, setPetDetailsPopup] = useState(false); 
-  const [selectedPet, setSelectedPet] = useState(null); 
-  const [selectedPetId, setSelectedPetId] = useState(''); 
+  const [petDetailsPopup, setPetDetailsPopup] = useState(false);
+  const [selectedPet, setSelectedPet] = useState(null);
+  const [selectedPetId, setSelectedPetId] = useState('');
+  const { user } = useAuthContext();
+  const token = user?.token;
 
-  const fetchForms = async () => {
+  const fetchForms = useCallback(async () => {
+    if (!token) return;
     try {
-      const response = await fetch('http://localhost:4000/form/getForms');
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/form/getForms`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (!response.ok) {
         throw new Error('An error occurred');
       }
@@ -22,11 +30,16 @@ const AdoptingRequests = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
-  const fetchPets = async () => {
+  const fetchPets = useCallback(async () => {
+    if (!token) return;
     try {
-      const response = await fetch('http://localhost:4000/approvedPets');
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/approvedPets`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (!response.ok) {
         throw new Error('An error occurred');
       }
@@ -35,12 +48,16 @@ const AdoptingRequests = () => {
     } catch (error) {
       console.log(error);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
     fetchForms();
     fetchPets();
-  }, []);
+  }, [fetchForms, fetchPets, token]);
 
   const petsWithRequests = pets.filter((pet) =>
     forms.some((form) => form.petId === pet._id)
@@ -53,7 +70,7 @@ const AdoptingRequests = () => {
 
   const closePetDetailsPopup = () => {
     setPetDetailsPopup(false);
-    setSelectedPet(null); 
+    setSelectedPet(null);
   };
 
   const handlePetChange = (event) => {
@@ -68,7 +85,7 @@ const AdoptingRequests = () => {
     <div>
       <div className="dropdown-container" style={{ textAlign: 'right', marginBottom: '20px' }}>
         <select className='req-filter-selection' onChange={handlePetChange} value={selectedPetId}>
-          <option value="">All Requets</option>
+          <option value="">All Requests</option>
           {petsWithRequests.map((pet) => (
             <option key={pet._id} value={pet._id}>
               {pet.name}
@@ -112,7 +129,7 @@ const AdoptingRequests = () => {
           <div className='popup-content'>
             <div className='pet-view-card'>
               <div className='pet-card-pic'>
-                <img src={`http://localhost:4000/images/${selectedPet.filename}`} alt={selectedPet.name} />
+                <img src={`${process.env.REACT_APP_API_URL}/images/${selectedPet.filename}`} alt={selectedPet.name} />
               </div>
               <div className='pet-card-details'>
                 <h2>{selectedPet.name}</h2>

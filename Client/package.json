@@ -1,5 +1,5 @@
 {
-  "name": "pet-adopton",
+  "name": "pawfinds-final-project",
   "version": "0.1.0",
   "private": true,
   "dependencies": {
@@ -8,6 +8,7 @@
     "@testing-library/user-event": "^13.5.0",
     "assert": "^2.0.0",
     "axios": "^1.4.0",
+    "bcryptjs": "^3.0.2",
     "date-fns": "^3.6.0",
     "https-browserify": "^1.0.0",
     "loadjs": "^4.3.0-rc1",
@@ -17,6 +18,7 @@
     "react-file-base64": "^1.0.3",
     "react-router-dom": "^6.23.1",
     "react-scripts": "5.0.1",
+    "recharts": "^2.12.7",
     "redux": "^4.2.1",
     "redux-thunk": "^2.4.2",
     "stream-browserify": "^3.0.0",

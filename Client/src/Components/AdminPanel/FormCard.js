@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
+import { useAuthContext } from '../../hooks/UseAuthContext';
 
 const FormCard = (props) => {
   const [showErrorPopup, setShowErrorPopup] = useState(false);
@@ -8,38 +9,7 @@ const FormCard = (props) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [showDetailsPopup, setShowDetailsPopup] = useState(false);
-  const [likelihood, setLikelihood] = useState(null);
-  const [isCalculating, setIsCalculating] = useState(false);
-  const handleCalculateLikelihood = async () => {
-    setIsCalculating(true);
-    setLikelihood(null);
-    try {
-      // Example: use pet details from props.form and props.pet
-      const payload = {
-        type: props.pet?.type || '',
-        breed: props.pet?.breed || '',
-        AgeMonths: parseInt(props.pet?.age) || 0,
-        status: props.pet?.status || 'Pending'
-      };
-      const resp = await fetch('http://localhost:4000/calculate-likelihood', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!resp.ok) {
-        const text = await resp.text();
-        throw new Error(`Prediction failed: ${resp.status} ${text}`);
-      }
-      const data = await resp.json();
-      setLikelihood(data.likelihood_percentage ?? Math.round((data.probability || 0) * 100));
-    } catch (err) {
-      console.error('Error calculating likelihood:', err);
-      alert('Unable to calculate likelihood. See console for details.');
-      setLikelihood(null);
-    } finally {
-      setIsCalculating(false);
-    }
-  };
+  const { user } = useAuthContext();
 
   const formatTimeAgo = (updatedAt) => {
     const date = new Date(updatedAt);
@@ -49,7 +19,7 @@ const FormCard = (props) => {
   const handleApprove = async () => {
     setIsApproving(true);
     try {
-      const response = await fetch(`http://localhost:4000/approving/${props.form.petId}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/approving/${props.form.petId}`, {
         method: 'PUT',
         body: JSON.stringify({
           email: props.form.email,
@@ -57,7 +27,8 @@ const FormCard = (props) => {
           status: "Adopted"
         }),
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(user?.token ? { 'Authorization': `Bearer ${user.token}` } : {})
         }
       });
 
@@ -72,17 +43,20 @@ const FormCard = (props) => {
       deleteFormAdoptedPet();
     }
   };
-  
+
   const deleteFormAdoptedPet = async () => {
     try {
-      const deleteResponse = await fetch(`http://localhost:4000/form/delete/many/${props.form.petId}`, {
-        method: 'DELETE'
+      const deleteResponse = await fetch(`${process.env.REACT_APP_API_URL}/form/delete/many/${props.form.petId}`, {
+        method: 'DELETE',
+        headers: {
+          ...(user?.token ? { 'Authorization': `Bearer ${user.token}` } : {})
+        }
       });
       if (!deleteResponse.ok) {
         throw new Error('Failed to delete forms');
       }
     } catch (err) {
-    }finally{
+    } finally {
       setIsApproving(false);
     }
   }
@@ -91,8 +65,11 @@ const FormCard = (props) => {
   const handleReject = async () => {
     setIsDeleting(true)
     try {
-      const response = await fetch(`http://localhost:4000/form/reject/${props.form._id}`, {
-        method: 'DELETE'
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/form/reject/${props.form._id}`, {
+        method: 'DELETE',
+        headers: {
+          ...(user?.token ? { 'Authorization': `Bearer ${user.token}` } : {})
+        }
       })
 
       if (!response.ok) {
@@ -123,15 +100,6 @@ const FormCard = (props) => {
         <div className='app-rej-btn'>
           <button onClick={handleReject} disabled={isDeleting || isApproving}>{isDeleting ? (<p>Deleting</p>) : (props.deleteBtnText)}</button>
           <button onClick={() => setShowDetailsPopup(true)}>View Full</button>
-          <button onClick={handleCalculateLikelihood} disabled={isCalculating}>
-            {isCalculating ? 'Calculating...' : 'Calculate Likelihood'}
-          </button>
-          {likelihood !== null && (
-            <div className='likelihood-result' style={{marginTop: '8px'}}>
-              <h3>Adoption Likelihood: {likelihood}%</h3>
-              <p style={{fontSize: '12px'}}>(This is an estimate based on historical data and is not a guarantee.)</p>
-            </div>
-          )}
           {props.approveBtn ?
             <button onClick={handleApprove} disabled={isDeleting || isApproving} >{isApproving ? (<p>Approving</p>) : 'Approve'}</button>
             : ''

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
 import postPet from "./images/postPet.png";
+import { useAuthContext } from "../../hooks/UseAuthContext";
 
 const PostPetSection = () => {
-  const [name, setName] = useState("");
+  const { user } = useAuthContext()
+  const [name, setName] = useState(user.userName);
   const [age, setAge] = useState("");
   const [area, setArea] = useState("");
-  const [breed, setBreed] = useState("");
   const [justification, setJustification] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState("");
   const [formError, setFormError] = useState(false);
   const [emailError, setEmailError] = useState(false);
@@ -17,9 +18,6 @@ const PostPetSection = () => {
   const [picture, setPicture] = useState(null);
   const [fileName, setFileName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [likelihood, setLikelihood] = useState(null);
-  const [isCalculatingLikelihood, setIsCalculatingLikelihood] = useState(false);
-  const [likelihoodError, setLikelihoodError] = useState(null); 
 
   useEffect(() => {
     if (!isSubmitting) {
@@ -33,63 +31,11 @@ const PostPetSection = () => {
     setShowPopup(!showPopup);
   };
 
-  const isEmailValid = (email) => {
-    // Allow most common valid email formats (not fully RFC but practical for forms)
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailPattern.test(email);
-  };
-
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     if (selectedFile) {
       setPicture(selectedFile);
       setFileName(selectedFile.name);
-    }
-  };
-
-  const handleCalculateLikelihood = async () => {
-    setIsCalculatingLikelihood(true);
-    setLikelihood(null);
-    setLikelihoodError(null);
-
-    // Parse age to months
-    const ageRaw = age || '';
-    let ageMonths = 0;
-    const m = String(ageRaw).match(/(\d+)/);
-    if (m) ageMonths = parseInt(m[1], 10);
-
-    const payload = {
-      PetType: type !== "None" ? type : "Unknown",
-      Breed: breed,
-      AgeMonths: ageMonths,
-      Color: "",
-      Vaccinated: false,
-      HealthCondition: "Unknown",
-      AdoptionFee: 0,
-      PreviousOwner: false
-    };
-
-    try {
-      const response = await fetch('http://localhost:4000/calculate-likelihood', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`Prediction failed: ${response.status} ${text}`);
-      }
-
-      const data = await response.json();
-      setLikelihood(data.likelihood_percentage ?? Math.round((data.probability || 0) * 100));
-      setLikelihoodError(null);
-    } catch (error) {
-      console.error('Error calculating likelihood:', error);
-      setLikelihoodError('Unable to calculate likelihood. Please check your inputs and try again.');
-      setLikelihood(null);
-    } finally {
-      setIsCalculatingLikelihood(false);
     }
   };
 
@@ -99,7 +45,6 @@ const PostPetSection = () => {
     if (
       !name ||
       !age ||
-      !breed ||
       !area ||
       !justification ||
       !email ||
@@ -109,11 +54,6 @@ const PostPetSection = () => {
       ageError
     ) {
       setFormError(true);
-      return;
-    }
-
-    if (!isEmailValid(email)) {
-      setEmailError(true);
       return;
     }
 
@@ -127,15 +67,17 @@ const PostPetSection = () => {
     formData.append("email", email);
     formData.append("phone", phone);
     formData.append("type", type);
-  formData.append("breed", breed);
 
     if (picture) {
       formData.append("picture", picture);
     }
 
     try {
-      const response = await fetch("http://localhost:4000/services", {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/services`, {
         method: "POST",
+        headers: {
+          'Authorization': `Bearer ${user.token}`
+        },
         body: formData,
       });
 
@@ -175,7 +117,6 @@ const PostPetSection = () => {
           <input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
           />
         </div>
 
@@ -184,37 +125,8 @@ const PostPetSection = () => {
           <input
             type="text"
             value={age}
-            onChange={(e) => {setAge(e.target.value);}}
+            onChange={(e) => { setAge(e.target.value); }}
           />
-        </div>
-
-        <div className="input-box">
-          <label>Breed:</label>
-          <input
-            type="text"
-            value={breed}
-            onChange={(e) => setBreed(e.target.value)}
-          />
-        </div>
-
-        <div className="input-box">
-          <button type="button" onClick={handleCalculateLikelihood} disabled={isCalculatingLikelihood || !name || !breed || !type || type === "None"} style={{marginTop: '10px'}}>
-            {isCalculatingLikelihood ? "Calculating..." : "Calculate Adoption Likelihood"}
-          </button>
-          {likelihood !== null && (
-            <div style={{marginTop: '12px', padding: '10px', backgroundColor: '#e8f5e9', borderRadius: '4px'}}>
-              <h4 style={{margin: '0 0 6px 0', color: '#2e7d32'}}>Adoption Likelihood: {likelihood}%</h4>
-              <div style={{width: '100%', height: '20px', backgroundColor: '#ccc', borderRadius: '4px', overflow: 'hidden'}}>
-                <div style={{width: `${likelihood}%`, height: '100%', backgroundColor: '#4caf50', transition: 'width 0.3s'}}></div>
-              </div>
-              <p style={{fontSize: '12px', margin: '6px 0 0 0', color: '#555'}}>This is an estimate based on historical data and is not a guarantee of adoption.</p>
-            </div>
-          )}
-          {likelihoodError && (
-            <div style={{marginTop: '12px', padding: '10px', backgroundColor: '#ffebee', borderRadius: '4px'}}>
-              <p style={{margin: '0', color: '#c62828', fontSize: '13px'}}>{likelihoodError}</p>
-            </div>
-          )}
         </div>
 
         <div className="input-box">
@@ -273,7 +185,6 @@ const PostPetSection = () => {
           <input
             type="text"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
 

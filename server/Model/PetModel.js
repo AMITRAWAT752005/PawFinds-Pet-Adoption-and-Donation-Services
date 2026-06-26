@@ -30,10 +30,6 @@ const PetSchema = new schema({
         type: String,
         required: true
     },
-    breed: {
-        type: String,
-        default: ''
-    },
     filename: {
         type: String,
         required: true
@@ -41,10 +37,6 @@ const PetSchema = new schema({
     status: {
         type: String,
         required: true
-    },
-    adoptionLikelihood: {
-        type: Number,
-        default: null
     }
 }, {timestamps: true})
 

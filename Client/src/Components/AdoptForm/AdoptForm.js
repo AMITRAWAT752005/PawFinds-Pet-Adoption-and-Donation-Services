@@ -1,7 +1,9 @@
 import React, { useState } from "react";
+import { useAuthContext } from "../../hooks/UseAuthContext";
 
 function AdoptForm(props) {
-  const [email, setEmail] = useState("");
+  const { user } = useAuthContext()
+  const [email, setEmail] = useState(user.email);
   const [phoneNo, setPhoneNo] = useState("");
   const [livingSituation, setLivingSituation] = useState("");
   const [previousExperience, setPreviousExperience] = useState("");
@@ -11,11 +13,6 @@ function AdoptForm(props) {
   const [ErrPopup, setErrPopup] = useState(false);
   const [SuccPopup, setSuccPopup] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const isEmailValid = (email) => {
-    const emailPattern = /^[a-zA-Z0-9._-]+@gmail\.com$/;
-    return emailPattern.test(email);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,19 +29,15 @@ function AdoptForm(props) {
       return;
     }
 
-    if (!isEmailValid(email)) {
-      setEmailError(true);
-      return;
-    }
-
     try {
 
       setIsSubmitting(true)
 
-      const response = await fetch('http://localhost:4000/form/save', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/form/save`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
         },
         body: JSON.stringify({
           email,
@@ -87,7 +80,7 @@ function AdoptForm(props) {
       <div className="form-pet-container">
         <div className="pet-details">
           <div className="pet-pic">
-            <img src={`http://localhost:4000/images/${props.pet.filename}`} alt={props.pet.name} />
+            <img src={`${process.env.REACT_APP_API_URL}/images/${props.pet.filename}`} alt={props.pet.name} />
           </div>
           <div className="pet-info">
             <h2>{props.pet.name}</h2>
@@ -116,7 +109,6 @@ function AdoptForm(props) {
               <input
                 type="text"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 className="custom-input"
               />
             </div>
